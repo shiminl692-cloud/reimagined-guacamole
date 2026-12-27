@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>小羊牧場（帳號登入版）</title>
+  <style>
+    *{box-sizing:border-box;margin:0}
+    body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:#cfeedd;color:#3b3a4a;min-height:100vh;display:flex;justify-content:center}
+    .app{width:100%;max-width:560px;padding:14px;display:flex;flex-direction:column;gap:12px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    h1{font-size:20px;color:#2f6b4f}
+    .top-right{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+    .badge{background:#e8f5ec;border:2px solid #b5cfc0;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700;color:#2f6b4f}
+    .switcher{display:inline-flex;background:#e8f5ec;border:2px solid #b5cfc0;border-radius:99px;padding:2px}
+    .switcher button{box-shadow:none;padding:4px 9px;border-radius:99px;font-size:12px;background:transparent}
+    .switcher button.on{background:#2f6b4f;color:#fff}
+    .coin{background:#fff6cf;border:2px solid #f2d36b;border-radius:99px;padding:4px 12px;font-weight:700;font-size:14px}
+    .scene{position:relative;height:330px;border-radius:24px;overflow:hidden;background:linear-gradient(#bfe6ff 0 55%,#9fdc8a 55%);border:3px solid #fff;box-shadow:0 6px 0 #a9d6b8;user-select:none;transition:filter .6s}
+    .scene.night{filter:brightness(.62) saturate(.9)}
+    .cloud{position:absolute;background:#fff;border-radius:99px;height:26px;opacity:.9;animation:drift 40s linear infinite}
+    .cloud:before{content:"";position:absolute;left:18%;top:-14px;width:40%;height:28px;background:#fff;border-radius:99px}
+    @keyframes drift{from{transform:translateX(-120px)}to{transform:translateX(620px)}}
+    .hill{position:absolute;bottom:40%;left:-10%;width:70%;height:90px;background:#8dd07a;border-radius:50% 50% 0 0}
+    .hill.b{left:45%;width:70%;background:#7fc76d;height:70px}
+    .fence{position:absolute;left:0;right:0;top:48%;height:22px;background:repeating-linear-gradient(90deg,#e8c99b 0 8px,transparent 8px 40px);opacity:.9}
+    #sheepWrap{position:absolute;left:50%;bottom:14px;width:250px;margin-left:-125px;cursor:pointer;transition:left 1.6s ease-in-out}
+    #sheepWrap svg{width:100%;overflow:visible}
+    .fx{position:absolute;pointer-events:none;font-size:28px;animation:up 1.2s ease-out forwards}
+    @keyframes up{to{transform:translateY(-80px);opacity:0}}
+    .bubble{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#fff;border-radius:16px;padding:6px 14px;font-size:14px;box-shadow:0 3px 0 #0001;white-space:nowrap}
+    .panel{background:#fff;border-radius:20px;padding:14px;display:grid;gap:9px;box-shadow:0 4px 0 #a9d6b8}
+    .stat{display:grid;grid-template-columns:82px 1fr 38px;align-items:center;gap:8px;font-size:14px}
+    .bar{height:14px;background:#eef3ef;border-radius:99px;overflow:hidden}
+    .bar i{display:block;height:100%;border-radius:99px;transition:width .4s}
+    .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    button{font:inherit;font-weight:700;border:0;border-radius:16px;padding:10px 6px;background:#fff;color:#3b3a4a;cursor:pointer;box-shadow:0 4px 0 #b5cfc0;transition:background .15s}
+    button:hover{background:#f1fff6}button:active{box-shadow:0 1px 0 #b5cfc0;transform:translateY(3px)}
+    button small{display:block;font-weight:400;font-size:11px;color:#777}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    button.mini{padding:6px 10px;border-radius:12px;font-size:12px;box-shadow:0 3px 0 #b5cfc0}
+    button.danger{background:#ffe3e8;color:#9d243b;box-shadow:0 3px 0 #e5a9b5}
+    button.primary{background:#2f6b4f;color:#fff;box-shadow:0 4px 0 #1d4633}
+    .shear{background:#ffe27a;box-shadow:0 4px 0 #d5b445}.shear:hover{background:#ffd84d}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    input,select{font:inherit;border:2px solid #cfe6d8;border-radius:12px;padding:8px 10px;background:#fff;color:#3b3a4a;min-width:0}
+    input{width:100%}
+    .shop,.dyes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .shop button.on,.dyes button.on{background:#d9f5e3;box-shadow:0 4px 0 #6fb78d}
+    .dyes button{padding:8px 2px;font-size:12px}
+    .sw{display:block;width:30px;height:30px;border-radius:50%;margin:0 auto 4px;border:3px solid #fff;box-shadow:0 0 0 2px #cfd8d2}
+    .tit{font-weight:700;font-size:14px;color:#2f6b4f}
+    .foot{font-size:12px;text-align:center;color:#4c7a62}
+    .dyefx{position:absolute;inset:0;pointer-events:none;animation:dyef 1s ease-out forwards}
+    @keyframes dyef{from{opacity:.55}to{opacity:0}}
+
+    /* 登入與管理面板 */
+    .login-card{width:100%;max-width:400px;margin:auto;background:#fff;border-radius:24px;padding:22px;display:grid;gap:12px;box-shadow:0 6px 0 #a9d6b8}
+    .login-card h2{color:#2f6b4f;font-size:22px;text-align:center}
+    .err{color:#b82643;font-size:13px;min-height:18px;text-align:center}
+    .hint{font-size:12px;color:#66786e;background:#f3faf5;padding:10px;border-radius:12px;line-height:1.6}
+    .modal-bg{position:fixed;inset:0;background:#0007;display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+    .modal-bg.open{display:flex}
+    .modal{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#fff;border-radius:22px;padding:18px;display:grid;gap:12px;box-shadow:0 8px 24px #0003}
+    .acct-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border:2px solid #e2efe7;border-radius:14px;flex-wrap:wrap}
+    .acct-meta{font-size:13px;line-height:1.4}
+
+    /* 眼睛定位鎖死 */
+    #sheepBox{transform-origin:50% 100%}
+    .bob{animation:breathe 2.6s ease-in-out infinite}
+    @keyframes breathe{50%{transform:scale(1.025,.975)}}
+    .head{transform-origin:150px 185px;animation:tilt 5s ease-in-out infinite}
+    @keyframes tilt{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+    .ear-l{transform-origin:116px 136px;animation:flapl 3.2s ease-in-out infinite}
+    .ear-r{transform-origin:184px 136px;animation:flapr 3.2s ease-in-out infinite .4s}
+    @keyframes flapl{0%,80%,100%{transform:rotate(0)}88%{transform:rotate(-16deg)}94%{transform:rotate(4deg)}}
+    @keyframes flapr{0%,80%,100%{transform:rotate(0)}88%{transform:rotate(16deg)}94%{transform:rotate(-4deg)}}
+    .tail{transform-origin:86px 186px;animation:wag .55s ease-in-out infinite alternate}
+    @keyframes wag{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
+    .eye-lid{transform-box:view-box;animation:blink 4s infinite}
+    .eye-lid.l{transform-origin:125px 146px}
+    .eye-lid.r{transform-origin:175px 146px}
+    @keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+    .pupil{transition:transform .15s}
+    .woolbody{transform-origin:150px 176px;animation:fluff 3s ease-in-out infinite}
+    @keyframes fluff{50%{transform:scale(1.02)}}
+    .zz{animation:zz 2.4s ease-in-out infinite}
+    @keyframes zz{0%{opacity:0;transform:translate(-6px,10px)}50%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+    .snot{transform-origin:166px 166px;animation:snot 2.6s ease-in-out infinite}
+    @keyframes snot{50%{transform:scale(1.6)}}
+    .fly{animation:fly 2s ease-in-out infinite}
+    @keyframes fly{50%{transform:translate(20px,-14px) rotate(15deg)}}
+    .a-hop #sheepBox,.a-pet #sheepBox{animation:hop .55s ease-out 2}
+    .a-pet .head{animation:nuzzle .3s ease-in-out 4}
+    @keyframes nuzzle{50%{transform:rotate(8deg) translateY(3px)}}
+    @keyframes hop{40%{transform:translateY(-36px) scale(.96,1.06)}70%{transform:translateY(0) scale(1.08,.92)}}
+    .a-eat .head{animation:chew .25s ease-in-out 6}
+    @keyframes chew{50%{transform:translateY(8px) rotate(-4deg)}}
+    .a-wash #sheepBox{animation:shake .15s linear 8}
+    @keyframes shake{25%{transform:rotate(-4deg) translateX(-4px)}75%{transform:rotate(4deg) translateX(4px)}}
+    .a-play #sheepBox{animation:spin .9s ease-in-out}
+    @keyframes spin{30%{transform:translateY(-44px) rotate(-12deg)}60%{transform:translateY(-44px) rotate(372deg)}100%{transform:translateY(0) rotate(360deg)}}
+    .a-shear #sheepBox{animation:shiver .12s linear 8}
+    @keyframes shiver{50%{transform:translateX(3px) scale(.97)}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+</head>
+<body>
+  <!-- 登入畫面 -->
+  <div class="login-card" id="loginView">
+    <h2>🐑 小羊牧場登入</h2>
+    <input id="loginUser" placeholder="帳號（例如 admin）" autocomplete="username">
+    <input id="loginPass" type="password" placeholder="密碼" autocomplete="current-password">
+    <button type="button" class="primary" id="loginBtn">登入牧場</button>
+    <div class="err" id="loginErr"></div>
+    <div class="hint">
+      預設管理員：<code>admin</code> / <code>1234</code><br>
+      預設妹妹帳號：<code>sister</code> / <code>1234</code>（預設小豬）<br>
+      每個帳號的牧場資料都會分開儲存在這台裝置。
+    </div>
+  </div>
+
+  <!-- 遊戲主畫面 -->
+  <div class="app" id="gameView" style="display:none">
+    <header>
+      <h1 id="title">🐑 小羊牧場</h1>
+      <div class="top-right">
+        <span class="badge" id="whoBadge">帳號</span>
+        <div class="switcher" id="switcher">
+          <button type="button" data-pet="sheep" class="on">🐑 小羊</button>
+          <button type="button" data-pet="pig">🐷 小豬</button>
+        </div>
+        <div class="coin">🪙 <span id="coins">0</span></div>
+        <button type="button" class="mini" id="adminBtn" style="display:none">🛠️ 管理帳號</button>
+        <button type="button" class="mini" id="logoutBtn">登出</button>
+      </div>
+    </header>
+
+    <div class="scene" id="scene">
+      <div class="cloud" style="top:24px;width:90px"></div>
+      <div class="cloud" style="top:70px;width:60px;animation-delay:-18s"></div>
+      <div class="hill"></div>
+      <div class="hill b"></div>
+      <div class="fence"></div>
+      <div class="bubble" id="bubble">咩~ 你好!</div>
+      <div id="sheepWrap">
+        <div id="sheepBox" class="bob"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="row">
+        <span class="tit" id="petLabel">我的小羊</span>
+        <input id="name" maxlength="8" placeholder="幫牠取名字">
+      </div>
+      <div class="stat">🌿 飽足<div class="bar"><i id="b_h" style="background:#7fcf6b"></i></div><span id="n_h"></span></div>
+      <div class="stat">💗 開心<div class="bar"><i id="b_j" style="background:#ff8fb1"></i></div><span id="n_j"></span></div>
+      <div class="stat">🫧 乾淨<div class="bar"><i id="b_c" style="background:#6cc4f0"></i></div><span id="n_c"></span></div>
+      <div class="stat">⚡ 體力<div class="bar"><i id="b_e" style="background:#f5b84b"></i></div><span id="n_e"></span></div>
+      <div class="stat"><span>🌱 <span id="stg">成長</span></span><div class="bar"><i id="b_g" style="background:#8fd16b"></i></div><span id="n_g"></span></div>
+      <div class="stat"><span id="wLabel">☁️ 羊毛</span><div class="bar"><i id="b_w" style="background:#b9a7f0"></i></div><span id="n_w"></span></div>
+    </div>
+
+    <div class="actions">
+      <button id="feed"><span id="feedTxt">🌿 餵草</span><small>-3 🪙</small></button>
+      <button id="pet">🤚 摸摸<small>免費</small></button>
+      <button id="wash">🛁 洗澡<small>免費</small></button>
+      <button id="play">🎾 玩耍<small>消耗體力</small></button>
+      <button id="sleep">🌙 睡覺<small id="sl">開燈 / 關燈</small></button>
+      <button id="shear" class="shear"><span id="shearTxt">✂️ 剪羊毛</span><small id="sv"></small></button>
+    </div>
+
+    <div class="panel">
+      <div class="tit">🎀 小飾品店</div>
+      <div class="shop" id="shop"></div>
+    </div>
+
+    <div class="panel">
+      <div class="tit">🎨 染色屋 <small style="font-weight:400;color:#777">(第一次 12 🪙，之後隨時換色)</small></div>
+      <div class="dyes" id="dyes"></div>
+    </div>
+
+    <div class="foot">點點牠也會被摸喔！每個帳號的進度會分開自動儲存。</div>
+  </div>
+
+  <!-- 管理員帳號視窗 -->
+  <div class="modal-bg" id="adminModal">
+    <div class="modal">
+      <div class="row" style="justify-content:space-between">
+        <span class="tit" style="font-size:16px">🛠️ 管理員帳號中心</span>
+        <button type="button" class="mini" id="closeAdmin">關閉</button>
+      </div>
+      <div class="panel" style="box-shadow:none;background:#f5fbf7;padding:12px">
+        <div class="tit">新增帳號</div>
+        <div class="row">
+          <input id="newUser" placeholder="新帳號（英文/數字）" style="flex:1">
+          <input id="newPass" placeholder="密碼" style="flex:1">
+        </div>
+        <div class="row">
+          <select id="newPet">
+            <option value="sheep">預設：🐑 小羊</option>
+            <option value="pig">預設：🐷 小豬</option>
+          </select>
+          <label style="font-size:13px;display:flex;align-items:center;gap:4px">
+            <input type="checkbox" id="newAllowSwitch" checked style="width:auto"> 允許自行切換
+          </label>
+          <button type="button" class="mini primary" id="addAcctBtn">新增</button>
+        </div>
+        <div class="err" id="adminErr"></div>
+      </div>
+      <div id="acctList" style="display:grid;gap:8px"></div>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const AUTH_KEY = 'lamb-auth-v1';
+    const SESSION_KEY = 'lamb-session-v1';
+    const SAVE_PREFIX = 'lamb-save-v1-';
+
+    const DEFAULT_ACCOUNTS = [
+      { user:'admin', pass:'1234', role:'admin', defaultPet:'sheep', allowSwitch:true },
+      { user:'sister', pass:'1234', role:'user', defaultPet:'pig', allowSwitch:false }
+    ];
+
+    function loadAccounts(){
+      try {
+        const raw = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+        if (Array.isArray(raw) && raw.length) return raw;
+      } catch {}
+      localStorage.setItem(AUTH_KEY, JSON.stringify(DEFAULT_ACCOUNTS));
+      return JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+    }
+    function saveAccounts(list){ localStorage.setItem(AUTH_KEY, JSON.stringify(list)); }
+
+    let ACCOUNTS = loadAccounts();
+    let currentUser = null;
+    let currentAcct = null;
+    let S = null;
+    let lastSig = '';
+    let tickTimer = null;
+    let moveTimer = null;
+
+    const ITEMS = [
+      {id:'none',e:'🚫',n:'無',p:0},
+      {id:'bow',e:'🎀',n:'蝴蝶結',p:15},
+      {id:'flower',e:'🌸',n:'花冠',p:25},
+      {id:'hat',e:'🎩',n:'禮帽',p:40}
+    ];
+    const DYES = [
+      {id:'white',n:'雲朵白',c:'#fffdf8',p:0},
+      {id:'pink',n:'粉嫩豬',c:'#ffc9da',p:12},
+      {id:'blue',n:'淺藍',c:'#cde7ff',p:12},
+      {id:'purple',n:'淺紫',c:'#e2d6ff',p:12},
+      {id:'mint',n:'薄荷',c:'#cff5e1',p:12},
+      {id:'lemon',n:'檸檬',c:'#fff2bd',p:12},
+      {id:'peach',n:'蜜桃',c:'#ffdcc6',p:12}
+    ];
+    const mix = (a,b,t) => '#' + [1,3,5].map(i => Math.round(parseInt(a.substr(i,2),16)*(1-t) + parseInt(b.substr(i,2),16)*t).toString(16).padStart(2,'0')).join('');
+    const STAGES = [
+      {n:['小羊羔','小豬仔'], at:0, sc:.74, hd:1.16},
+      {n:['小羊','小豬'], at:100, sc:.88, hd:1.07},
+      {n:['大羊','大豬'], at:300, sc:1, hd:1}
+    ];
+    const stage = () => S.g >= 300 ? 2 : S.g >= 100 ? 1 : 0;
+    const clamp = v => Math.max(0, Math.min(100, v));
+    const value = () => Math.round(S.w / 5 * (1 + S.j / 200));
+    const saveKey = u => SAVE_PREFIX + encodeURIComponent(u);
+
+    function loadUserSave(acct){
+      const basePet = acct.defaultPet === 'pig' ? 'pig' : 'sheep';
+      const def = {
+        pet: basePet, name:'', coins:10, h:80, j:80, c:80, e:100, w:30,
+        owned:['none'], wear:'none', asleep:false, g:0,
+        dye: basePet === 'pig' ? 'pink' : 'white',
+        dyes: ['white','pink'], t:Date.now()
+      };
+      try {
+        const saved = JSON.parse(localStorage.getItem(saveKey(acct.user)) || '{}');
+        return Object.assign(def, saved);
+      } catch {
+        return def;
+      }
+    }
+    function persistSave(){
+      if (!currentUser || !S) return;
+      S.t = Date.now();
+      localStorage.setItem(save
